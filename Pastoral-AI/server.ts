@@ -47,6 +47,26 @@ async function startServer() {
     res.json({ paroquias: pRes.data || [], comunidades: cRes.data || [] });
   });
 
+  // Avisos públicos de uma comunidade (Portal do Fiel). Espelha functions/api/public/avisos.ts
+  app.get("/api/public/avisos", async (req, res) => {
+    const comunidadeId = String(req.query.comunidade || "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(comunidadeId)) {
+      return res.status(400).json({ error: "Comunidade inválida." });
+    }
+    if (!supabaseAdmin) return res.json({ avisos: [] });
+    const { data: comunidade } = await supabaseAdmin.from("comunidades").select("id, paroquia_id").eq("id", comunidadeId).maybeSingle();
+    if (!comunidade) return res.json({ avisos: [] });
+    const { data, error } = await supabaseAdmin
+      .from("avisos")
+      .select("id, titulo, conteudo, prioridade, created_at, comunidade_id")
+      .eq("paroquia_id", comunidade.paroquia_id)
+      .or(`comunidade_id.eq.${comunidade.id},comunidade_id.is.null`)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) return res.status(500).json({ error: "Não foi possível carregar os avisos." });
+    res.json({ avisos: data || [] });
+  });
+
   // Convite de usuário (apenas coordenador)
   app.post("/api/invite-user", async (req, res) => {
     if (!supabaseAdmin) {
@@ -76,13 +96,22 @@ async function startServer() {
       }
 
       // Coordenador: líder herda paróquia e comunidade do coordenador
-      const effectiveParoquiaId = profile?.role === "coordenador" ? (profile.paroquia_id ?? paroquiaId) : paroquiaId;
-      const effectiveComunidadeId = profile?.role === "coordenador" ? (profile.comunidade_id ?? comunidadeId) : comunidadeId;
-      const effectivePastoralType = profile?.role === "coordenador" ? (profile.pastoral_type ?? pastoralType) : pastoralType;
+      const requestedRole = role || "lider";
+      const allowedRoles = profile.role === "admin" ? ["lider", "coordenador"] : ["lider"];
+      if (!allowedRoles.includes(requestedRole)) {
+        return res.status(403).json({ error: "Você não tem permissão para convidar com esse papel." });
+      }
+      const isCoord = profile.role === "coordenador";
+      if (isCoord && (!profile.paroquia_id || !profile.comunidade_id)) {
+        return res.status(403).json({ error: "Seu cadastro está sem paróquia ou comunidade. Fale com a administração." });
+      }
+      const effectiveParoquiaId = isCoord ? profile.paroquia_id : paroquiaId;
+      const effectiveComunidadeId = isCoord ? profile.comunidade_id : comunidadeId;
+      const effectivePastoralType = isCoord ? (profile.pastoral_type ?? pastoralType) : pastoralType;
 
       const { data: invitedUser, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
         redirectTo: `${appUrl}/`,
-        data: { nome, role: role || "lider", pastoral_type: effectivePastoralType || "catequese", paroquia_id: effectiveParoquiaId || "", comunidade_id: effectiveComunidadeId || "" },
+        data: { nome, role: requestedRole, pastoral_type: effectivePastoralType || "catequese", paroquia_id: effectiveParoquiaId || "", comunidade_id: effectiveComunidadeId || "" },
       });
 
       if (inviteError) {
@@ -98,7 +127,7 @@ async function startServer() {
             id: invitedUser.user.id,
             nome,
             email,
-            role: role || "lider",
+            role: requestedRole,
             pastoral_type: effectivePastoralType || "catequese",
             paroquia_id: effectiveParoquiaId || null,
             comunidade_id: effectiveComunidadeId || null,
@@ -140,12 +169,16 @@ async function startServer() {
         return res.status(403).json({ error: "Apenas o coordenador pode criar catequistas." });
       }
 
-      const effectiveParoquiaId = profile?.role === "coordenador" ? (profile.paroquia_id ?? paroquiaId) : paroquiaId;
-      const effectiveComunidadeId = profile?.role === "coordenador" ? (profile.comunidade_id ?? comunidadeId) : comunidadeId;
-      const effectivePastoralType = profile?.role === "coordenador" ? (profile.pastoral_type ?? pastoralType) : pastoralType;
+      const isCoord = profile.role === "coordenador";
+      if (isCoord && (!profile.paroquia_id || !profile.comunidade_id)) {
+        return res.status(403).json({ error: "Seu cadastro está sem paróquia ou comunidade. Fale com a administração." });
+      }
+      const effectiveParoquiaId = isCoord ? profile.paroquia_id : paroquiaId;
+      const effectiveComunidadeId = isCoord ? profile.comunidade_id : comunidadeId;
+      const effectivePastoralType = isCoord ? (profile.pastoral_type ?? pastoralType) : pastoralType;
 
       // Turma deve pertencer à comunidade do coordenador
-      if (profile?.role === "coordenador" && effectiveComunidadeId) {
+      if (isCoord) {
         const { data: turma } = await supabaseAdmin.from("turmas").select("id, comunidade_id").eq("id", turmaId).single();
         if (!turma || turma.comunidade_id !== effectiveComunidadeId) {
           return res.status(400).json({ error: "A turma selecionada não pertence à sua comunidade." });

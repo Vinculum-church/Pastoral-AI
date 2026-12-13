@@ -309,7 +309,7 @@ const PeopleManager: React.FC<PeopleManagerProps> = ({ initialTab = 'participant
       return;
     }
     if (!hasSupabase || !isCoordenador) {
-      setLiderError('Apenas coordenadores podem cadastrar catequistas com acesso ao sistema.');
+      setLiderError(`Apenas coordenadores podem cadastrar ${labels.lideres.toLowerCase()} com acesso ao sistema.`);
       return;
     }
 

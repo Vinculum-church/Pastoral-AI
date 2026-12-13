@@ -172,7 +172,7 @@ const MeetingManager: React.FC = () => {
 
       setNewEncontro(prev => ({
           ...prev,
-          tema: prev.tema || aiSuggestion?.tema_sugerido || "Encontro Catequético",
+          tema: prev.tema || aiSuggestion?.tema_sugerido || labels.encontro,
           observacoes: script
       }));
 

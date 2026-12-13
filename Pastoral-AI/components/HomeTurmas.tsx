@@ -159,7 +159,7 @@ const HomeTurmas: React.FC<Props> = ({ setView }) => {
             <span className="w-8 h-8 rounded-xl bg-gold-400/20 text-gold-200 flex items-center justify-center shrink-0"><GraduationCap size={17} /></span>
             <span className="flex-1 min-w-0 leading-tight">
               <span className="block text-sm font-semibold text-gold-100">Escola Pastoral</span>
-              <span className="block text-xs text-white/65 truncate">Formação para catequistas</span>
+              <span className="block text-xs text-white/65 truncate">Formação para {labels.lideres.toLowerCase()}</span>
             </span>
             <ChevronRight size={16} className="text-gold-200 shrink-0" />
           </button>

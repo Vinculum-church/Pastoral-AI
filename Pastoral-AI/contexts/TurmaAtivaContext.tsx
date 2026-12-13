@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Turma, UserRole } from '../types';
 import { useAuth } from './AuthContext';
 import { useData } from './DataContext';
+import { usePastoral } from './PastoralContext';
 import { IdentidadeSegmento, identidadeDoSegmento, ehSegmentoConhecido, chaveSegmento } from '../services/identidade';
 
 /** Turma escolhida fica guardada para todas as abas abrirem nela e para lembrar na próxima visita. */
@@ -62,6 +63,11 @@ export const TurmaAtivaProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [segmentoDaTurma]);
 
   const segmento = useMemo(() => segmentoDaTurma(turma), [segmentoDaTurma, turma]);
+
+  // As palavras do app (Catequizandos, Jovens, Músicos...) seguem o segmento da tela.
+  const { setSegmento } = usePastoral();
+  useEffect(() => { setSegmento(segmento.nome); }, [segmento.nome, setSegmento]);
+  useEffect(() => () => setSegmento(null), [setSegmento]);
 
   return (
     <TurmaAtivaContext.Provider value={{ turmasVisiveis, turmaId, turma, setTurmaId, segmento, segmentoDaTurma, nomeTurma }}>

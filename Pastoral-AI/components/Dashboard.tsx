@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { usePastoral } from '../contexts/PastoralContext';
 import { UserRole, AvisoPriority, ViewState } from '../types';
+import { dataLocal } from '../services/frequencia';
 
 interface DashboardProps {
   setView: (view: ViewState) => void;
@@ -241,8 +242,8 @@ const Dashboard: React.FC<DashboardProps> = ({ setView }) => {
                     <div className={`flex flex-col items-center justify-center w-14 h-14 rounded-2xl shadow-sm border ${
                       enc.concluido ? 'bg-gray-50 border-gray-100 text-gray-400' : 'bg-white border-church-100 text-church-600'
                     }`}>
-                      <span className="text-xs font-bold uppercase">{new Date(enc.data).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span>
-                      <span className="text-xl font-bold">{new Date(enc.data).getDate()}</span>
+                      <span className="text-xs font-bold uppercase">{dataLocal(enc.data).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span>
+                      <span className="text-xl font-bold">{dataLocal(enc.data).getDate()}</span>
                     </div>
                     <div>
                       <h4 className={`font-bold text-base mb-1 ${enc.concluido ? 'text-gray-500 line-through decoration-gray-300' : 'text-gray-900 group-hover:text-church-600 transition-colors'}`}>

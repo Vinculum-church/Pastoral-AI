@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePastoral } from '../contexts/PastoralContext';
 import { useData } from '../contexts/DataContext';
 import FotoPicker from './FotoPicker';
+import FotoImg from './FotoImg';
 
 interface LayoutProps {
   currentView: ViewState;
@@ -108,7 +109,7 @@ const Layout: React.FC<LayoutProps> = ({ currentView, setView, children }) => {
           <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-3 mb-2">
              <button type="button" onClick={() => { setFotoOpen(true); setFotoMsg(''); }} title="Alterar minha foto"
                 className="w-10 h-10 rounded-full bg-church-50 border border-church-100 flex items-center justify-center text-church-700 font-bold text-sm shrink-0 overflow-hidden">
-                {user?.foto_url ? <img src={user.foto_url} alt="" className="w-full h-full object-cover" /> : (user?.avatar || user?.name.charAt(0))}
+                {user?.foto_url ? <FotoImg src={user.foto_url} alt="" className="w-full h-full object-cover" /> : (user?.avatar || user?.name.charAt(0))}
              </button>
              <div className="overflow-hidden">
                 <p className="text-sm font-bold text-gray-900 truncate">{user?.name.split('/')[0]}</p>

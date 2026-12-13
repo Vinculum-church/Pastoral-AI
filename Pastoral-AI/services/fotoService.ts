@@ -24,7 +24,11 @@ async function resizeToJpeg(file: File): Promise<Blob> {
   );
 }
 
-/** Envia a foto para o Supabase Storage e retorna a URL pública. */
+/**
+ * Envia a foto para o Supabase Storage. Grava no banco a URL no formato de
+ * sempre, mas o bucket agora é privado: a exibição passa pelo FotoImg, que
+ * troca a URL por um link temporário.
+ */
 export async function uploadFoto(file: File, paroquiaId: string): Promise<string> {
   if (!supabase) throw new Error('Supabase não configurado.');
   const blob = await resizeToJpeg(file);

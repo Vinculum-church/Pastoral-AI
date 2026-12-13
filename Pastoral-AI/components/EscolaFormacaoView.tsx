@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { UserRole } from '../types';
-import { MaterialEscola, SEGMENTOS_ESCOLA, linkDriveValido, MATERIAIS_ESCOLA_EXEMPLO } from '../services/escola';
+import { MaterialEscola, SEGMENTOS_ESCOLA, GRUPOS_SEGMENTOS, linkDriveValido, MATERIAIS_ESCOLA_EXEMPLO } from '../services/escola';
 
 const OUTRO = '__outro__';
 const vazio = { titulo: '', descricao: '', segmento: SEGMENTOS_ESCOLA[0], outro: '', turma_id: '', url: '' };
@@ -59,6 +59,8 @@ const EscolaFormacaoView: React.FC = () => {
   const porSegmento = segmentos
     .map(seg => ({ seg, itens: visiveis.filter(m => m.segmento === seg) }))
     .filter(g => g.itens.length > 0);
+  // Só mostra como filtro os segmentos que já têm material, para não encher a tela de botões vazios.
+  const segmentosComMaterial = segmentos.filter(seg => materiais.some(m => m.segmento === seg));
 
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +127,7 @@ const EscolaFormacaoView: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {['Todos', ...segmentos].map(s => (
+        {['Todos', ...segmentosComMaterial].map(s => (
           <button key={s} onClick={() => setFiltro(s)}
             className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${filtro === s ? 'bg-church-600 text-white border-church-600' : 'bg-white text-gray-600 border-gray-200 hover:border-church-300'}`}>
             {s}
@@ -189,7 +191,11 @@ const EscolaFormacaoView: React.FC = () => {
             </p>
             <input className={campo} placeholder="Título (ex.: Slides dos encontros: Crisma)" value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
             <select className={campo} value={form.segmento} onChange={e => setForm({ ...form, segmento: e.target.value })}>
-              {SEGMENTOS_ESCOLA.map(s => <option key={s} value={s}>{s}</option>)}
+              {GRUPOS_SEGMENTOS.map(g => (
+                <optgroup key={g.area} label={g.area}>
+                  {g.segmentos.map(s => <option key={s} value={s}>{s}</option>)}
+                </optgroup>
+              ))}
               <option value={OUTRO}>Outro segmento…</option>
             </select>
             {form.segmento === OUTRO && (

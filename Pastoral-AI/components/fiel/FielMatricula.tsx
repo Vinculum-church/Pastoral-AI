@@ -19,6 +19,7 @@ const FielMatricula: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [consentimento, setConsentimento] = useState(false);
 
   const addResponsavel = () => setResponsaveis(prev => [...prev, { ...EMPTY_RESPONSAVEL }]);
 
@@ -36,6 +37,12 @@ const FielMatricula: React.FC = () => {
     if (!session) return;
     setError('');
     setSubmitting(true);
+
+    if (!consentimento) {
+      setError('Para enviar, confirme a autorização de uso dos dados.');
+      setSubmitting(false);
+      return;
+    }
 
     const validResponsaveis = responsaveis.filter(r => r.nome.trim());
     if (validResponsaveis.length === 0) {
@@ -220,6 +227,24 @@ const FielMatricula: React.FC = () => {
               placeholder="Informações adicionais, necessidades especiais, etc."
             />
           </div>
+        </div>
+
+        <div className="px-6 pb-2">
+          <label className="flex items-start gap-3 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={consentimento}
+              onChange={e => setConsentimento(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-church-600 focus:ring-church-500"
+            />
+            <span>
+              Sou responsável pelo catequizando e autorizo a paróquia a usar estes dados para a catequese, conforme a{' '}
+              <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="text-church-600 hover:underline">
+                política de privacidade
+              </a>
+              .
+            </span>
+          </label>
         </div>
 
         <div className="bg-gray-50 px-6 py-4 border-t border-gray-100">

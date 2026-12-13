@@ -15,6 +15,7 @@ import AdminPanel from './components/AdminPanel';
 import AdminLogin from './components/AdminLogin';
 import Login from './components/Login';
 import FielPage from './components/FielPage';
+import PrivacidadePage from './components/PrivacidadePage';
 import { ViewState, UserRole } from './types';
 import { Loader2, LogOut, Church } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -181,6 +182,7 @@ const App: React.FC = () => {
               <Routes>
                 <Route path="/admin" element={<AdminRoute />} />
                 <Route path="/fiel" element={<FielPage />} />
+                <Route path="/privacidade" element={<PrivacidadePage />} />
                 <Route path="/" element={<Root />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

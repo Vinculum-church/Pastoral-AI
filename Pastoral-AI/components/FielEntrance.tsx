@@ -179,6 +179,8 @@ const FielEntrance: React.FC = () => {
 
             <p className="text-xs text-center text-gray-400 mt-6">
               <a href="/" className="text-church-600 hover:underline">Voltar ao login</a>
+              {' · '}
+              <a href="/privacidade" className="text-church-600 hover:underline">Privacidade</a>
             </p>
           </div>
         </div>

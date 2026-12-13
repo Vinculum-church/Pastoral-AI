@@ -3,10 +3,7 @@ import {
   Church,
   Heart,
   LogOut,
-  BookOpen,
   Bell,
-  Megaphone,
-  DollarSign,
   Calendar,
   Cross,
   ChevronRight,
@@ -14,15 +11,14 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useFiel } from '../contexts/FielContext';
-import FielRevista from './fiel/FielRevista';
 import FielAvisos from './fiel/FielAvisos';
-import FielCampanhas from './fiel/FielCampanhas';
-import FielDizimo from './fiel/FielDizimo';
 import FielLiturgia from './fiel/FielLiturgia';
 import FielTerços from './fiel/FielTerços';
 import FielMatricula from './fiel/FielMatricula';
 
-type FielSection = 'home' | 'revista' | 'avisos' | 'campanhas' | 'dizimo' | 'liturgia' | 'tercos' | 'matricula';
+// Revista, Campanhas e Dízimo saíram até terem conteúdo real da paróquia
+// (a tela de Dízimo mostrava uma chave PIX de exemplo).
+type FielSection = 'home' | 'avisos' | 'liturgia' | 'tercos' | 'matricula';
 
 const FielCard = ({
   icon: Icon,
@@ -67,14 +63,8 @@ const FielDashboard: React.FC = () => {
 
   const renderContent = () => {
     switch (section) {
-      case 'revista':
-        return <FielRevista />;
       case 'avisos':
         return <FielAvisos />;
-      case 'campanhas':
-        return <FielCampanhas />;
-      case 'dizimo':
-        return <FielDizimo />;
       case 'liturgia':
         return <FielLiturgia />;
       case 'tercos':
@@ -93,7 +83,7 @@ const FielDashboard: React.FC = () => {
                 Conteúdos pastorais da {session.comunidadeNome}
               </h2>
               <p className="text-church-100 text-sm mt-1">
-                Acesse revistas, avisos, campanhas e muito mais.
+                Avisos, liturgia, orações e matrícula na catequese.
               </p>
             </div>
 
@@ -105,28 +95,10 @@ const FielDashboard: React.FC = () => {
                 onClick={() => setSection('matricula')}
               />
               <FielCard
-                icon={BookOpen}
-                title="Revista da Comunidade"
-                description="Publicações e conteúdos da sua comunidade"
-                onClick={() => setSection('revista')}
-              />
-              <FielCard
                 icon={Bell}
                 title="Avisos"
                 description="Comunicados e novidades da paróquia"
                 onClick={() => setSection('avisos')}
-              />
-              <FielCard
-                icon={Megaphone}
-                title="Campanhas"
-                description="Ações pastorais e campanhas em andamento"
-                onClick={() => setSection('campanhas')}
-              />
-              <FielCard
-                icon={DollarSign}
-                title="Dízimo"
-                description="Informações sobre contribuição e dízimo"
-                onClick={() => setSection('dizimo')}
               />
               <FielCard
                 icon={Calendar}

@@ -47,7 +47,6 @@ const FielTerços: React.FC = () => (
       </p>
     </div>
 
-    <p className="text-center text-xs text-gray-400 py-4">Conteúdo fictício para demonstração</p>
   </div>
 );
 

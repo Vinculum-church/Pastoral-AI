@@ -294,7 +294,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       setCatequizandos(participantesData.map(rowToParticipante));
       setCatequistas(lideresData.map(rowToLider));
-      setMateriais((materiaisRes.data || []).map(rowToMaterial));
+      // A Escola Pastoral tem a própria aba; a biblioteca mostra só os demais materiais.
+      setMateriais((materiaisRes.data || []).filter((r: any) => r.area !== 'escola').map(rowToMaterial));
       setAvisos((avisosRes.data || []).map(rowToAviso));
       setSolicitacoes((solicitacoesRes.data || []).map((r: any) => ({
         id: r.id,

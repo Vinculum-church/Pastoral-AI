@@ -4,6 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { UserRole } from '../types';
+import { useTurmaAtiva } from '../contexts/TurmaAtivaContext';
+import { identidadeDoSegmento } from '../services/identidade';
 import { MaterialEscola, SEGMENTOS_ESCOLA, GRUPOS_SEGMENTOS, linkDriveValido, MATERIAIS_ESCOLA_EXEMPLO } from '../services/escola';
 
 const OUTRO = '__outro__';
@@ -17,6 +19,7 @@ const EscolaFormacaoView: React.FC = () => {
   const [materiais, setMateriais] = useState<MaterialEscola[]>(useDb ? [] : MATERIAIS_ESCOLA_EXEMPLO);
   const [estado, setEstado] = useState<'carregando' | 'pronto' | 'erro'>(useDb ? 'carregando' : 'pronto');
   const [filtro, setFiltro] = useState('Todos');
+  const { segmento } = useTurmaAtiva();
   const [form, setForm] = useState(vazio);
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState('');
@@ -61,6 +64,14 @@ const EscolaFormacaoView: React.FC = () => {
     .filter(g => g.itens.length > 0);
   // Só mostra como filtro os segmentos que já têm material, para não encher a tela de botões vazios.
   const segmentosComMaterial = segmentos.filter(seg => materiais.some(m => m.segmento === seg));
+
+  // Abre já no segmento de quem entrou (ex.: catequista da Perseverança vê Perseverança), se houver material dele.
+  const [filtroInicialFeito, setFiltroInicialFeito] = useState(false);
+  useEffect(() => {
+    if (filtroInicialFeito || !materiais.length) return;
+    if (segmentosComMaterial.includes(segmento.nome)) setFiltro(segmento.nome);
+    setFiltroInicialFeito(true);
+  }, [filtroInicialFeito, materiais.length, segmentosComMaterial, segmento.nome]);
 
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,6 +141,7 @@ const EscolaFormacaoView: React.FC = () => {
         {['Todos', ...segmentosComMaterial].map(s => (
           <button key={s} onClick={() => setFiltro(s)}
             className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${filtro === s ? 'bg-church-600 text-white border-church-600' : 'bg-white text-gray-600 border-gray-200 hover:border-church-300'}`}>
+            {s !== 'Todos' && <span className={`inline-block w-2 h-2 rounded-full mr-1.5 align-middle ${identidadeDoSegmento(s).cor.ponto}`} />}
             {s}
           </button>
         ))}

@@ -6,6 +6,7 @@ import { usePastoral } from '../contexts/PastoralContext';
 import { Encontro, LiturgicalColor, Presenca, UserRole } from '../types';
 import { getLiturgicalSuggestions, LiturgySuggestion, generateMeetingScript } from '../services/geminiService';
 import RoteiroViewer from './RoteiroViewer';
+import { useTurmaAtiva } from '../contexts/TurmaAtivaContext';
 
 const MeetingManager: React.FC = () => {
   const { turmas, encontros, catequizandos, catequistas, presencas, addEncontro, updatePresenca, updateEncontro, paroquia } = useData();
@@ -14,27 +15,14 @@ const MeetingManager: React.FC = () => {
 
   const isCoordenador = user?.role === UserRole.COORDENADOR || user?.role === UserRole.ADMIN;
 
-  const visibleTurmas = isCoordenador
-    ? turmas
-    : turmas.filter(t => catequistas.some(c => c.email === user?.email && c.turma_id === t.id));
-  
-  // Abre na turma escolhida na tela inicial (se ainda for visível para este usuário).
-  const [selectedTurma, setSelectedTurma] = useState(() => {
-    let saved = '';
-    try { saved = localStorage.getItem('vinculum:turma') || ''; } catch { /* sem armazenamento */ }
-    return visibleTurmas.some(t => t.id === saved) ? saved : (visibleTurmas[0]?.id || '');
-  });
+  // A turma ativa é a mesma em todas as abas (escolhida no início ou na faixa do topo).
+  const { turmasVisiveis: visibleTurmas, turmaId: selectedTurma, setTurmaId: setSelectedTurma } = useTurmaAtiva();
   const [selectedEncontro, setSelectedEncontro] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   
   const [isChamadaMode, setIsChamadaMode] = useState(false);
 
-  useEffect(() => {
-    if (visibleTurmas.length > 0 && !visibleTurmas.find(t => t.id === selectedTurma)) {
-      setSelectedTurma(visibleTurmas[0].id);
-    }
-  }, [visibleTurmas, selectedTurma]);
 
   // Liturgy Preview State (AI)
   const [aiSuggestion, setAiSuggestion] = useState<LiturgySuggestion | null>(null);

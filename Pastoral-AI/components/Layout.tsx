@@ -6,6 +6,11 @@ import { usePastoral } from '../contexts/PastoralContext';
 import { useData } from '../contexts/DataContext';
 import FotoPicker from './FotoPicker';
 import FotoImg from './FotoImg';
+import IdentificacaoPagina from './IdentificacaoPagina';
+import { useTurmaAtiva } from '../contexts/TurmaAtivaContext';
+
+/** Abas que trabalham com uma turma por vez: mostram a turma no topo e deixam trocar. */
+const ABAS_COM_TURMA: ViewState[] = [ViewState.DASHBOARD, ViewState.ENCONTROS, ViewState.RELATORIOS];
 
 interface LayoutProps {
   currentView: ViewState;
@@ -26,6 +31,23 @@ const Layout: React.FC<LayoutProps> = ({ currentView, setView, children }) => {
   const [fotoMsg, setFotoMsg] = React.useState('');
   const { labels } = usePastoral();
   const { solicitacoes } = useData();
+  const { segmento } = useTurmaAtiva();
+
+  // Nome de cada aba, igual ao do menu, para a faixa de identificação.
+  const NOME_ABA: Partial<Record<ViewState, string>> = {
+    [ViewState.DASHBOARD]: 'Início',
+    [ViewState.VISAO_GERAL]: 'Visão geral',
+    [ViewState.ENCONTROS]: `${labels.encontros} & Frequência`,
+    [ViewState.RELATORIOS]: 'Histórico & Relatórios',
+    [ViewState.IA_ASSISTANT]: 'Assistente Pastoral IA',
+    [ViewState.ESCOLA_FORMACAO]: 'Escola Pastoral de Formação',
+    [ViewState.MATERIAIS]: 'Materiais de Apoio',
+    [ViewState.PARTICIPANTES]: labels.participantes,
+    [ViewState.MARKETING]: 'Marketing',
+    [ViewState.SOLICITACOES]: 'Solicitações',
+    [ViewState.ESTRUTURA]: `${labels.turmas} / Estrutura`,
+    [ViewState.LIDERES]: labels.equipe,
+  };
 
   const NavItem = ({ view, icon: Icon, label, badge }: { view: ViewState; icon: any; label: string; badge?: number }) => {
     const isActive = currentView === view;
@@ -68,6 +90,9 @@ const Layout: React.FC<LayoutProps> = ({ currentView, setView, children }) => {
             <Church size={20} />
           </div>
           <span className="font-serif font-semibold text-xl tracking-tight">PastoriAI</span>
+          <span className={`ml-1 inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${segmento.cor.borda} ${segmento.cor.faixa} ${segmento.cor.texto}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${segmento.cor.ponto}`} />{segmento.nome}
+          </span>
         </div>
         {/* No celular o menu completo abre pelo "Mais" da barra inferior; aqui só o botão de fechar */}
         {isMobileMenuOpen && (
@@ -102,7 +127,9 @@ const Layout: React.FC<LayoutProps> = ({ currentView, setView, children }) => {
             </div>
             <div>
               <h1 className="font-serif font-semibold text-2xl leading-none tracking-tight text-gray-900">PastoriAI</h1>
-              <p className="text-[11px] text-gold-700 font-semibold uppercase tracking-wider mt-1.5">{labels.pastoralDescricao}</p>
+              <p className={`text-[11px] font-semibold uppercase tracking-wider mt-1.5 flex items-center gap-1.5 ${segmento.cor.texto}`}>
+                <span className={`w-2 h-2 rounded-full ${segmento.cor.ponto}`} />{segmento.nome}
+              </p>
             </div>
           </div>
 
@@ -161,6 +188,7 @@ const Layout: React.FC<LayoutProps> = ({ currentView, setView, children }) => {
       {/* Main Content */}
       <main ref={mainRef} className="flex-1 overflow-y-auto h-screen relative">
         <div className="max-w-7xl mx-auto p-4 md:p-8 lg:p-12 pb-28 md:pb-24">
+          <IdentificacaoPagina pagina={NOME_ABA[currentView] || 'Início'} comTurma={ABAS_COM_TURMA.includes(currentView)} />
           {children}
         </div>
       </main>

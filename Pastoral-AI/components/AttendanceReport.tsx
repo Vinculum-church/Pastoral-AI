@@ -3,11 +3,13 @@ import { Calendar, Printer, Download, Filter, Check, X, Minus } from 'lucide-rea
 import { useData } from '../contexts/DataContext';
 import { usePastoral } from '../contexts/PastoralContext';
 import { dataLocal, diaMes, estatisticaDe, chaveNome } from '../services/frequencia';
+import { useTurmaAtiva } from '../contexts/TurmaAtivaContext';
 
 const AttendanceReport: React.FC = () => {
-  const { turmas, encontros, catequizandos, presencas, paroquia } = useData();
+  const { encontros, catequizandos, presencas, paroquia } = useData();
   const { labels } = usePastoral();
-  const [selectedTurma, setSelectedTurma] = useState(turmas[0]?.id || '');
+  // Mesma turma das outras abas; líder vê só as turmas dele.
+  const { turmasVisiveis: turmas, turmaId: selectedTurma, setTurmaId: setSelectedTurma } = useTurmaAtiva();
 
   // 1. Encontros da turma, por data. Só aparecem os que têm chamada registrada
   //    (ou foram marcados como concluídos): encontro planejado sem chamada não é coluna.

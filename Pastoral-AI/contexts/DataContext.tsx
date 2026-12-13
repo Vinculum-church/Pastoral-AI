@@ -11,6 +11,7 @@ import {
   Aviso,
   Solicitacao,
   UserRole,
+  PastoralType,
 } from '../types';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { useAuth } from './AuthContext';
@@ -180,6 +181,7 @@ function rowToTurma(row: any): Turma {
     faixa_etaria: row.faixa_etaria || '',
     dia_encontro: row.dia_encontro || '',
     horario: row.horario || '',
+    pastoral_type: row.pastoral_type || undefined,
   };
 }
 
@@ -204,7 +206,19 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const paroquiaId = user?.parish_id || '';
   const comunidadeId = user?.comunidade_id || '';
-  const pastoralType = activePastoralType || user?.pastoral_type || 'catequese';
+  // Segmento do perfil que o app não tem tela própria (ex.: grupo_jovens) vale como está;
+  // os demais seguem a pastoral ativa (perseveranca continua dentro da catequese).
+  const tipoPerfil = user?.pastoral_type as string | undefined;
+  const pastoralType = tipoPerfil && tipoPerfil !== 'perseveranca' && !(Object.values(PastoralType) as string[]).includes(tipoPerfil)
+    ? tipoPerfil
+    : (activePastoralType || tipoPerfil || 'catequese');
+
+  // Sem banco (prévia e desenvolvimento): turmas de exemplo do mesmo segmento de quem entrou.
+  useEffect(() => {
+    if (useDb) return;
+    const tipos = pastoralType === 'catequese' ? ['catequese', 'perseveranca'] : [pastoralType];
+    setTurmas(MOCK_TURMAS.filter(t => tipos.includes(t.pastoral_type || 'catequese')));
+  }, [useDb, pastoralType]);
 
   /** Admin não carrega dados pastorais. Coordenador usa comunidade_id. */
   const getEffectiveParoquiaId = useCallback(async (): Promise<string | null> => {

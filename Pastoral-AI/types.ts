@@ -96,6 +96,8 @@ export interface Turma {
   faixa_etaria: string;
   dia_encontro: string;
   horario: string;
+  /** Segmento gravado na turma (catequese, perseveranca, pastoral_crista...). */
+  pastoral_type?: string;
 }
 
 export interface ResponsavelSimples {

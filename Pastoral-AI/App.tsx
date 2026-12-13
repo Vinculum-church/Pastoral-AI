@@ -22,6 +22,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DataProvider } from './contexts/DataContext';
 import { PastoralProvider, usePastoral } from './contexts/PastoralContext';
 import { FielProvider } from './contexts/FielContext';
+import { TurmaAtivaProvider } from './contexts/TurmaAtivaContext';
 
 const AdminDashboard: React.FC = () => (
   <div className="min-h-screen bg-marfim">
@@ -143,9 +144,11 @@ const AuthenticatedApp: React.FC = () => {
   };
 
   return (
-    <Layout currentView={currentView} setView={setCurrentView}>
-      {renderView()}
-    </Layout>
+    <TurmaAtivaProvider>
+      <Layout currentView={currentView} setView={setCurrentView}>
+        {renderView()}
+      </Layout>
+    </TurmaAtivaProvider>
   );
 };
 

@@ -8,6 +8,6 @@ SUPABASE_SERVICE_ROLE_KEY=sua-service-role-key
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 
-VITE_GEMINI_API_KEY=sua-gemini-api-key
+GEMINI_API_KEY=sua-gemini-api-key
 
 APP_URL=http://localhost:8788

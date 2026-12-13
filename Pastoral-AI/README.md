@@ -100,8 +100,8 @@ Crie um arquivo `.env` na pasta `Pastoral-AI`:
 VITE_SUPABASE_URL=https://seu-projeto.supabase.co
 VITE_SUPABASE_ANON_KEY=sua-anon-key
 
-# Google Gemini (Frontend - para funções de IA)
-VITE_GEMINI_API_KEY=sua-gemini-api-key
+# Google Gemini (servidor, usado por /api/ai)
+GEMINI_API_KEY=sua-gemini-api-key   # só no servidor; nunca com prefixo VITE_
 ```
 
 Para desenvolvimento local das Functions, crie `.dev.vars`:
@@ -377,7 +377,7 @@ O coordenador poderá fazer login imediatamente.
 
 ### "Erro ao consultar liturgia"
 
-- Verifique se `VITE_GEMINI_API_KEY` está configurada no `.env`.
+- Verifique se `GEMINI_API_KEY` está configurada no `.dev.vars` (local) e nas variáveis do Cloudflare Pages (produção).
 
 ### "CORS error"
 

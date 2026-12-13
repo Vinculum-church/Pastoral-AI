@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
+import { buildAiRequest, callGemini, isAiAction } from "./shared/ai";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +66,28 @@ async function startServer() {
       .limit(50);
     if (error) return res.status(500).json({ error: "Não foi possível carregar os avisos." });
     res.json({ avisos: data || [] });
+  });
+
+  // Assistente de IA (espelha functions/api/ai.ts). Chave só no servidor: GEMINI_API_KEY.
+  app.post("/api/ai", async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: "Assistente de IA não configurado." });
+    if (!supabaseAdmin) return res.status(503).json({ error: "Supabase não configurado." });
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+    if (!token) return res.status(401).json({ error: "Faça login para usar o assistente." });
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    if (authError || !user) return res.status(401).json({ error: "Sessão inválida. Faça login novamente." });
+    const { data: profile } = await supabaseAdmin.from("profiles").select("id").eq("id", user.id).maybeSingle();
+    if (!profile) return res.status(403).json({ error: "Perfil não encontrado." });
+    const { action, input } = req.body || {};
+    if (!isAiAction(action)) return res.status(400).json({ error: "Ação inválida." });
+    try {
+      const text = await callGemini(apiKey, buildAiRequest(action, input || {}));
+      res.json({ text });
+    } catch (err) {
+      console.error("Erro no assistente de IA:", err);
+      res.status(502).json({ error: "O assistente não respondeu. Tente novamente." });
+    }
   });
 
   // Convite de usuário (apenas coordenador)

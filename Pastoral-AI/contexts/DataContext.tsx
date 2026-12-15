@@ -94,6 +94,7 @@ function participanteToRow(data: Omit<Catequizando, 'id'>, paroquiaId: string, p
     responsaveis: data.responsaveis || [],
     // só envia quando há foto: evita erro se a coluna ainda não existir no banco
     ...(data.foto_url ? { foto_url: data.foto_url } : {}),
+    ...(data.solicitacao_id ? { solicitacao_id: data.solicitacao_id } : {}),
   };
 }
 
@@ -221,12 +222,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, [useDb, pastoralType]);
 
   /** Admin não carrega dados pastorais. Coordenador usa comunidade_id. */
-  const getEffectiveParoquiaId = useCallback(async (): Promise<string | null> => {
-    if (paroquiaId) return paroquiaId;
-    if (!supabase) return null;
-    const { data } = await supabase.from('paroquias').select('id').limit(1).maybeSingle();
-    return data?.id || null;
-  }, [paroquiaId, supabase]);
+  // Só a paróquia do próprio perfil. Antes, sem paróquia no perfil, o app usava a primeira
+  // paróquia do banco e gravava dados nela.
+  const getEffectiveParoquiaId = useCallback(async (): Promise<string | null> => paroquiaId || null, [paroquiaId]);
 
   // ─── Fetch all data (isolado por comunidade) ───────────────────────────────
 
@@ -324,6 +322,8 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         observacoes: r.observacoes || '',
         status: r.status || 'pendente',
         created_at: r.created_at || '',
+        autorizado_em: r.autorizado_em || undefined,
+        politica_versao: r.politica_versao || undefined,
       })));
 
       if (turmaIds.length > 0) {
@@ -379,7 +379,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     if (!supabase) return;
 
-    const effectiveParoquiaId = paroquia.id || paroquiaId || (await getEffectiveParoquiaId());
+    const effectiveParoquiaId = await getEffectiveParoquiaId();
     if (!effectiveParoquiaId) {
       const newId = Date.now().toString();
       setCatequizandos(prev => [...prev, { ...data, id: newId }]);
@@ -438,7 +438,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     if (!supabase) return;
 
-    const effectiveParoquiaId = paroquiaId || paroquia.id || (await getEffectiveParoquiaId());
+    const effectiveParoquiaId = await getEffectiveParoquiaId();
     const effectiveComunidadeId = comunidadeId;
     if (!effectiveParoquiaId) {
       const newId = Date.now().toString();
@@ -610,6 +610,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       responsaveis: solicitacao.responsaveis,
       sacramentos: solicitacao.sacramentos,
       observacoes_pastorais: solicitacao.observacoes,
+      solicitacao_id: solicitacao.id,
     });
 
     if (useDb && supabase) {
@@ -636,7 +637,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!supabase) return;
 
     const effectiveComunidadeId = data.comunidade_id || comunidadeId;
-    const effectiveParoquiaId = paroquia.id || paroquiaId || (await getEffectiveParoquiaId());
+    const effectiveParoquiaId = await getEffectiveParoquiaId();
 
     const { data: inserted, error } = await supabase.from('turmas').insert({
       comunidade_id: effectiveComunidadeId || null,

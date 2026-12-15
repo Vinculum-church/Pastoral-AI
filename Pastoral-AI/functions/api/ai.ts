@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { buildAiRequest, callGemini, isAiAction } from "../../shared/ai";
+import { buildAiRequest, callGemini, isAiAction, limiteDiarioIA } from "../../shared/ai";
 
 interface Env {
   VITE_SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
   GEMINI_API_KEY: string;
+  AI_DAILY_LIMIT?: string;
 }
 
 const headers = { "Content-Type": "application/json" };
@@ -36,6 +37,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ env, request }) => {
     return json({ error: "Requisição inválida." }, 400);
   }
   if (!isAiAction(body?.action)) return json({ error: "Ação inválida." }, 400);
+
+  // Limite diário por pessoa: protege a cota (e a conta) do Gemini contra abuso.
+  const limite = limiteDiarioIA(env.AI_DAILY_LIMIT);
+  const { data: uso, error: usoError } = await db.rpc("fn_registrar_uso_ia", { uid: user.id, limite });
+  if (usoError) {
+    console.error("Erro ao registrar uso da IA:", usoError);
+    return json({ error: "Assistente indisponível no momento." }, 503);
+  }
+  if (uso === -1) return json({ error: `Você chegou ao limite de ${limite} pedidos ao assistente hoje. Amanhã libera de novo.` }, 429);
 
   try {
     const text = await callGemini(env.GEMINI_API_KEY, buildAiRequest(body.action, body.input || {}));

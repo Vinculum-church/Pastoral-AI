@@ -1,4 +1,5 @@
 import React from 'react';
+import { politicaVersaoLegivel } from '../services/privacidade';
 import { ShieldCheck } from 'lucide-react';
 
 /**
@@ -22,7 +23,7 @@ const PrivacidadePage: React.FC = () => (
         </div>
         <div>
           <h1 className="font-serif text-2xl font-semibold text-gray-900">Privacidade</h1>
-          <p className="text-sm text-gray-500">Como o Vínculo trata os seus dados</p>
+          <p className="text-sm text-gray-500">Como o Vínculo trata os seus dados · versão de {politicaVersaoLegivel()}</p>
         </div>
       </div>
 

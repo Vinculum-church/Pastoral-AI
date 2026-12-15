@@ -34,6 +34,9 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      - name: Conferir se nenhuma chave secreta foi para o site
+        run: npm run verificar:chaves
+
       - name: Deploy to Cloudflare Pages
         run: npx wrangler@3 pages deploy dist --project-name vinculum-pastoral --branch main
         env:

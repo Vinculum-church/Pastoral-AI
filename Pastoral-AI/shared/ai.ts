@@ -135,3 +135,10 @@ export async function callGemini(apiKey: string, req: GeminiRequest): Promise<st
   const parts = data?.candidates?.[0]?.content?.parts || [];
   return parts.map((p: any) => p?.text || '').join('');
 }
+
+/** Pedidos ao assistente por pessoa por dia (horário de Brasília). Ajuste com AI_DAILY_LIMIT. */
+export const LIMITE_DIARIO_IA_PADRAO = 60;
+export const limiteDiarioIA = (valor?: string | null): number => {
+  const n = Number.parseInt(String(valor ?? ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : LIMITE_DIARIO_IA_PADRAO;
+};

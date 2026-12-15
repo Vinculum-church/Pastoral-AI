@@ -113,6 +113,8 @@ export interface Catequizando {
   data_nascimento: string;
   telefone?: string; // Telefone do próprio catequizando
   foto_url?: string;
+  /** Matrícula de origem; o banco copia dela a autorização do responsável. */
+  solicitacao_id?: string;
 
   // Mantidos para compatibilidade com relatórios legados (pega o 1º da lista)
   nome_responsavel: string; 
@@ -228,6 +230,9 @@ export interface Solicitacao {
   observacoes: string;
   status: 'pendente' | 'aprovada' | 'rejeitada';
   created_at: string;
+  /** Gravados pelo banco no envio: prova da autorização do responsável. */
+  autorizado_em?: string;
+  politica_versao?: string;
 }
 
 // Navigation Types

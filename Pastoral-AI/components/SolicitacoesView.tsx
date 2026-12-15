@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Inbox, CheckCircle, XCircle, User, Phone, Mail, Calendar, ChevronDown, ChevronUp, BookOpen, AlertCircle } from 'lucide-react';
+import { Inbox, CheckCircle, XCircle, User, Phone, Mail, Calendar, ChevronDown, ChevronUp, BookOpen, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { usePastoral } from '../contexts/PastoralContext';
 import { Solicitacao } from '../types';
+import { politicaVersaoLegivel } from '../services/privacidade';
 
 const SolicitacoesView: React.FC = () => {
   const { solicitacoes, turmas, aprovarSolicitacao, rejeitarSolicitacao } = useData();
@@ -88,6 +89,12 @@ const SolicitacoesView: React.FC = () => {
 
                 {isExpanded && (
                   <div className="px-5 pb-5 border-t border-gray-50 animate-fade-in">
+                    <div className={`mt-4 p-3 rounded-xl text-xs flex items-start gap-2 ${sol.autorizado_em ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+                      <ShieldCheck size={14} className="mt-0.5 shrink-0" />
+                      {sol.autorizado_em
+                        ? <span>Responsável declarou ser o responsável legal e autorizou o uso dos dados em {new Date(sol.autorizado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} (política de {politicaVersaoLegivel(sol.politica_versao)}). A autorização vai junto para o cadastro ao aprovar.</span>
+                        : <span>Matrícula enviada antes da autorização obrigatória. Peça a autorização do responsável por escrito antes de aprovar.</span>}
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                       <div className="space-y-3">
                         <div className="bg-gray-50 p-3 rounded-xl">

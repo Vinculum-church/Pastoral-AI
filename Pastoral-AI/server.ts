@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
-import { buildAiRequest, callGemini, isAiAction } from "./shared/ai";
+import { buildAiRequest, callGemini, isAiAction, limiteDiarioIA } from "./shared/ai";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -81,6 +81,10 @@ async function startServer() {
     if (!profile) return res.status(403).json({ error: "Perfil não encontrado." });
     const { action, input } = req.body || {};
     if (!isAiAction(action)) return res.status(400).json({ error: "Ação inválida." });
+    const limite = limiteDiarioIA(process.env.AI_DAILY_LIMIT);
+    const { data: uso, error: usoError } = await supabaseAdmin.rpc("fn_registrar_uso_ia", { uid: user.id, limite });
+    if (usoError) return res.status(503).json({ error: "Assistente indisponível no momento." });
+    if (uso === -1) return res.status(429).json({ error: `Você chegou ao limite de ${limite} pedidos ao assistente hoje. Amanhã libera de novo.` });
     try {
       const text = await callGemini(apiKey, buildAiRequest(action, input || {}));
       res.json({ text });

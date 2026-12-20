@@ -6,6 +6,8 @@
 # Precisa do PostgreSQL 15+ instalado (initdb, pg_ctl e psql no PATH, ou em PG_BIN).
 # Não toca no Supabase: cria um banco temporário, aplica o schema e as migrações
 # duas vezes (para provar que podem rodar de novo) e tenta os ataques de ataques.sql.
+# Se backend/migrations/fase0_lider_so_turma.sql existir (variante opcional), ela
+# também é aplicada e testada com ataques_lider_turma.sql.
 set -euo pipefail
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -41,8 +43,21 @@ for m in fase0_seguranca_rls fase0_fotos_privadas fase1_escola_materiais fase0_p
   aplicar "$MIG/$m.sql"
 done
 
+LIDER_TURMA=0
+if [ -f "$MIG/fase0_lider_so_turma.sql" ]; then
+  echo "Aplicando a variante: líder só na própria turma (duas vezes)"
+  aplicar "$MIG/fase0_lider_so_turma.sql"
+  aplicar "$MIG/fase0_lider_so_turma.sql"
+  LIDER_TURMA=1
+fi
+
 echo "Tentando os ataques"
 SAIDA="$("${PSQL[@]}" -f "$AQUI/ataques.sql" 2>&1)" || { echo "$SAIDA" | grep -E "FALHOU|ERROR" | head -20; echo "✗ Um teste falhou."; exit 1; }
+if [ "$LIDER_TURMA" = 1 ]; then
+  EXTRA="$("${PSQL[@]}" -f "$AQUI/ataques_lider_turma.sql" 2>&1)" || { echo "$EXTRA" | grep -E "FALHOU|ERROR" | head -20; echo "✗ Um teste da variante falhou."; exit 1; }
+  SAIDA="$SAIDA
+$EXTRA"
+fi
 OK=$(echo "$SAIDA" | grep -c "ok:" || true)
 echo "$SAIDA" | grep "ok:" | sed 's/^.*ok:/  ✓/'
 echo "✓ $OK verificações passaram."

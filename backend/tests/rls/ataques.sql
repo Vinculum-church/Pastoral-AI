@@ -119,9 +119,13 @@ SELECT teste.ok((SELECT count(*) FROM solicitacoes) = 0, 'líder não vê matrí
 SELECT teste.barrado($$UPDATE profiles SET role = 'coordenador' WHERE id = auth.uid()$$, 'líder não se promove a coordenador');
 SELECT teste.barrado($$INSERT INTO avisos (paroquia_id, comunidade_id, titulo, conteudo) VALUES ('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'x', 'x')$$, 'líder não publica aviso');
 SELECT teste.barrado($$INSERT INTO materiais (paroquia_id, comunidade_id, titulo, area, segmento, url) VALUES ('a0000000-0000-0000-0000-000000000000', 'a1000000-0000-0000-0000-000000000000', 'x', 'escola', 'Catequese', 'https://drive.google.com/x')$$, 'líder não cadastra material da Escola');
-INSERT INTO participantes (turma_id, paroquia_id, pastoral_type, nome_completo, solicitacao_id)
-  VALUES ('7a100000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'catequese', 'Sol A1', '5a100000-0000-0000-0000-000000000000');
-SELECT teste.ok((SELECT bool_and(autorizado_em IS NULL) FROM participantes WHERE nome_completo = 'Sol A1'), 'líder não liga participante a matrícula (só quem aprova)');
+-- Com a variante "líder só na própria turma", este líder (sem turma cadastrada) nem consegue gravar.
+DO $$ BEGIN
+  INSERT INTO participantes (turma_id, paroquia_id, pastoral_type, nome_completo, solicitacao_id)
+    VALUES ('7a100000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'catequese', 'Sol A1', '5a100000-0000-0000-0000-000000000000');
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
+SELECT teste.ok(NOT EXISTS (SELECT 1 FROM participantes WHERE nome_completo = 'Sol A1' AND autorizado_em IS NOT NULL), 'líder não liga participante a matrícula (só quem aprova)');
 ROLLBACK;
 
 -- ─── Coordenação de outra paróquia (B1) ─────────────────────────────────────

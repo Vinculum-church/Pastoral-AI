@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Camera, Image as ImageIcon, User } from 'lucide-react';
 import { uploadFoto } from '../services/fotoService';
+import FotoImg from './FotoImg';
 
 interface FotoPickerProps {
   value: string;
@@ -39,7 +40,7 @@ const FotoPicker: React.FC<FotoPickerProps> = ({ value, onChange, folder, size =
         style={{ width: size, height: size }}
         className="rounded-full bg-church-100 border border-church-200 overflow-hidden flex items-center justify-center text-church-600 shrink-0"
       >
-        {value ? <img src={value} alt="Foto" className="h-full w-full object-cover" /> : <User size={size / 2.5} />}
+        {value ? <FotoImg src={value} alt="Foto" className="h-full w-full object-cover" /> : <User size={size / 2.5} />}
       </div>
       <div>
         <div className="flex flex-wrap gap-2">

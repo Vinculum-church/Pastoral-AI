@@ -227,6 +227,15 @@ const Login: React.FC = () => {
                     <button onClick={() => setEmail('cat@paroquia.com')} className="bg-gray-50 p-2.5 rounded-lg text-gray-600 hover:bg-gray-100 text-left border border-gray-200 transition-colors cursor-pointer">
                       <strong>Catequista:</strong> cat@paroquia.com
                     </button>
+                    {[
+                      ['Catequista da Perseverança', 'perseveranca@paroquia.com'],
+                      ['Líder do Grupo de Jovens', 'jovens@paroquia.com'],
+                      ['Coordenação da Pastoral Cristã', 'pastoral@paroquia.com'],
+                    ].map(([quem, mail]) => (
+                      <button key={mail} onClick={() => setEmail(mail)} className="bg-gray-50 p-2.5 rounded-lg text-gray-600 hover:bg-gray-100 text-left border border-gray-200 transition-colors cursor-pointer">
+                        <strong>{quem}:</strong> {mail}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}

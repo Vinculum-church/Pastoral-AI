@@ -68,11 +68,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       });
     }
 
-    const effectiveParoquiaId = profile?.role === "coordenador" ? (profile.paroquia_id ?? paroquiaId) : paroquiaId;
-    const effectiveComunidadeId = profile?.role === "coordenador" ? (profile.comunidade_id ?? comunidadeId) : comunidadeId;
-    const effectivePastoralType = profile?.role === "coordenador" ? (profile.pastoral_type ?? pastoralType) : pastoralType;
+    // Coordenador cria líder sempre na própria paróquia e comunidade (ignora o que vier da tela).
+    const isCoord = profile.role === "coordenador";
+    if (isCoord && (!profile.paroquia_id || !profile.comunidade_id)) {
+      return new Response(JSON.stringify({ error: "Seu cadastro está sem paróquia ou comunidade. Fale com a administração." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    const effectiveParoquiaId = isCoord ? profile.paroquia_id : paroquiaId;
+    const effectiveComunidadeId = isCoord ? profile.comunidade_id : comunidadeId;
+    const effectivePastoralType = isCoord ? (profile.pastoral_type ?? pastoralType) : pastoralType;
 
-    if (profile?.role === "coordenador" && effectiveComunidadeId) {
+    if (isCoord) {
       const { data: turma } = await supabaseAdmin.from("turmas")
         .select("id, comunidade_id")
         .eq("id", turmaId)

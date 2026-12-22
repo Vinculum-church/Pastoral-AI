@@ -101,6 +101,43 @@ export const MOCK_USERS: Record<string, User> = {
     comunidade: 'Comunidade São José',
     pastoral_type: PastoralType.CATEQUESE,
     avatar: 'M'
+  },
+  // Logins de exemplo por segmento (só valem sem banco: prévia e desenvolvimento).
+  'perseveranca@paroquia.com': {
+    id: 'u3',
+    name: 'Carla Mendes',
+    email: 'perseveranca@paroquia.com',
+    role: UserRole.LIDER,
+    parish_id: 'p1',
+    paroquia: 'Paróquia São Francisco de Assis',
+    comunidade_id: 'c1',
+    comunidade: 'Comunidade São José',
+    pastoral_type: 'perseveranca' as PastoralType,
+    avatar: 'C'
+  },
+  'jovens@paroquia.com': {
+    id: 'u4',
+    name: 'Rafael Costa',
+    email: 'jovens@paroquia.com',
+    role: UserRole.LIDER,
+    parish_id: 'p1',
+    paroquia: 'Paróquia São Francisco de Assis',
+    comunidade_id: 'c1',
+    comunidade: 'Comunidade São José',
+    pastoral_type: 'grupo_jovens' as PastoralType,
+    avatar: 'R'
+  },
+  'pastoral@paroquia.com': {
+    id: 'u5',
+    name: 'Ir. Teresa / Coord. Pastoral',
+    email: 'pastoral@paroquia.com',
+    role: UserRole.COORDENADOR,
+    parish_id: 'p1',
+    paroquia: 'Paróquia São Francisco de Assis',
+    comunidade_id: 'c1',
+    comunidade: 'Comunidade São José',
+    pastoral_type: PastoralType.PASTORAL_CRISTA,
+    avatar: 'T'
   }
 };
 
@@ -138,8 +175,11 @@ export const MOCK_ETAPAS: EtapaCatequese[] = [
 ];
 
 export const MOCK_TURMAS: Turma[] = [
-  { id: 't1', comunidade_id: 'c1', etapa_id: 'e3', etapa_nome: 'Eucaristia II', ano: 2024, faixa_etaria: '9-10 anos', dia_encontro: 'Sábado', horario: '09:00' },
-  { id: 't2', comunidade_id: 'c1', etapa_id: 'e5', etapa_nome: 'Crisma', ano: 2024, faixa_etaria: '14-16 anos', dia_encontro: 'Domingo', horario: '17:00' },
+  { id: 't1', comunidade_id: 'c1', etapa_id: 'e3', etapa_nome: 'Eucaristia II', ano: 2024, faixa_etaria: '9-10 anos', dia_encontro: 'Sábado', horario: '09:00', pastoral_type: 'catequese' },
+  { id: 't2', comunidade_id: 'c1', etapa_id: 'e5', etapa_nome: 'Crisma', ano: 2024, faixa_etaria: '14-16 anos', dia_encontro: 'Domingo', horario: '17:00', pastoral_type: 'catequese' },
+  { id: 't3', comunidade_id: 'c1', etapa_id: 'e4', etapa_nome: 'Perseverança', ano: 2024, faixa_etaria: '11-13 anos', dia_encontro: 'Sábado', horario: '15:00', pastoral_type: 'perseveranca' },
+  { id: 't4', comunidade_id: 'c1', etapa_id: '', etapa_nome: 'Fase I - Querigma', ano: 2024, faixa_etaria: 'Adultos', dia_encontro: 'Quarta', horario: '19:30', pastoral_type: 'pastoral_crista' },
+  { id: 't5', comunidade_id: 'c1', etapa_id: '', etapa_nome: 'Grupo de Jovens', ano: 2024, faixa_etaria: '15-25 anos', dia_encontro: 'Sexta', horario: '19:30', pastoral_type: 'grupo_jovens' },
 ];
 
 export const MOCK_CATEQUISTAS: Catequista[] = [
@@ -167,6 +207,8 @@ export const MOCK_CATEQUISTAS: Catequista[] = [
     experiencia_anterior: 'Participou de grupos de jovens e liturgia.',
     observacoes: 'Excelente comunicação com os adolescentes.'
   },
+  { id: 'cat3', nome: 'Carla Mendes', email: 'perseveranca@paroquia.com', telefone: '(27) 99777-0001', data_nascimento: '1990-03-02', comunidade_id: 'c1', turma_id: 't3', tempo_servico_anos: 4, experiencia_anterior: '', observacoes: '' },
+  { id: 'cat4', nome: 'Rafael Costa', email: 'jovens@paroquia.com', telefone: '(27) 99777-0002', data_nascimento: '1999-11-20', comunidade_id: 'c1', turma_id: 't5', tempo_servico_anos: 2, experiencia_anterior: '', observacoes: '' },
 ];
 
 export const MOCK_FAMILIAS: Familia[] = [
@@ -264,6 +306,18 @@ MOCK_CATEQUIZANDOS.push(...DEMO_NOMES.map(([nome, resp, par], i) => ({
   nome_responsavel: resp, telefone_responsavel: `2799870${String(1000 + i * 37)}`,
   responsaveis: [{ nome: resp, parentesco: par, telefone: `2799870${String(1000 + i * 37)}` }],
   sacramentos: { batismo: true, eucaristia: false, crisma: false }, observacoes_pastorais: '',
+})));
+
+// Alguns participantes nas turmas de exemplo dos outros segmentos.
+MOCK_CATEQUIZANDOS.push(...([
+  ['p1', 't3', 'Bianca Teixeira', 'Luciana Teixeira'], ['p2', 't3', 'Caio Nunes', 'Paulo Nunes'], ['p3', 't3', 'Isabela Pires', 'Andréa Pires'],
+  ['p4', 't5', 'Mateus Araújo', 'Mateus Araújo'], ['p5', 't5', 'Larissa Vieira', 'Larissa Vieira'],
+  ['p6', 't4', 'Rosângela Freitas', 'Rosângela Freitas'], ['p7', 't4', 'Joaquim Moura', 'Joaquim Moura'],
+] as [string, string, string, string][]).map(([id, turma_id, nome, resp], i) => ({
+  id, turma_id, familia_id: '', nome_completo: nome, data_nascimento: '2012-06-15', telefone: '',
+  nome_responsavel: resp, telefone_responsavel: `2799871${String(2000 + i * 41)}`,
+  responsaveis: [{ nome: resp, parentesco: resp === nome ? '' : 'Responsável', telefone: `2799871${String(2000 + i * 41)}` }],
+  sacramentos: { batismo: true, eucaristia: true, crisma: false }, observacoes_pastorais: '',
 })));
 
 export const MOCK_ENCONTROS: Encontro[] = [

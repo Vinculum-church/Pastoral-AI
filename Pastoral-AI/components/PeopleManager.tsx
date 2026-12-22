@@ -8,6 +8,7 @@ import { UserRole } from '../types';
 import { MOCK_COMUNIDADES } from '../constants';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import FotoPicker from './FotoPicker';
+import FotoImg from './FotoImg';
 
 interface PeopleManagerProps {
   initialTab?: 'participantes' | 'marketing' | 'lideres';
@@ -308,7 +309,7 @@ const PeopleManager: React.FC<PeopleManagerProps> = ({ initialTab = 'participant
       return;
     }
     if (!hasSupabase || !isCoordenador) {
-      setLiderError('Apenas coordenadores podem cadastrar catequistas com acesso ao sistema.');
+      setLiderError(`Apenas coordenadores podem cadastrar ${labels.lideres.toLowerCase()} com acesso ao sistema.`);
       return;
     }
 
@@ -505,7 +506,7 @@ const PeopleManager: React.FC<PeopleManagerProps> = ({ initialTab = 'participant
                                 <td className="px-6 py-4 whitespace-nowrap">
                                     <div className="flex items-center">
                                         {student.foto_url ? (
-                                            <img src={student.foto_url} alt="" className="h-8 w-8 rounded-full object-cover mr-3 border border-church-200" />
+                                            <FotoImg src={student.foto_url} alt="" className="h-8 w-8 rounded-full object-cover mr-3 border border-church-200" />
                                         ) : (
                                         <div className="h-8 w-8 rounded-full bg-church-100 flex items-center justify-center text-church-600 font-bold mr-3 text-xs border border-church-200">
                                             {student.nome_completo.charAt(0)}

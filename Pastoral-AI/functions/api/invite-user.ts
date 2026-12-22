@@ -62,15 +62,34 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       });
     }
 
-    const effectiveParoquiaId = profile?.role === "coordenador" ? (profile.paroquia_id ?? paroquiaId) : paroquiaId;
-    const effectiveComunidadeId = profile?.role === "coordenador" ? (profile.comunidade_id ?? comunidadeId) : comunidadeId;
-    const effectivePastoralType = profile?.role === "coordenador" ? (profile.pastoral_type ?? pastoralType) : pastoralType;
+    // Papel convidado: coordenador só convida líder; admin convida líder ou coordenador.
+    // Nunca 'admin' por convite (antes o papel vinha livre da tela).
+    const requestedRole = role || "lider";
+    const allowedRoles = profile.role === "admin" ? ["lider", "coordenador"] : ["lider"];
+    if (!allowedRoles.includes(requestedRole)) {
+      return new Response(JSON.stringify({ error: "Você não tem permissão para convidar com esse papel." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    // Coordenador convida sempre para a própria paróquia e comunidade (ignora o que vier da tela).
+    const isCoord = profile.role === "coordenador";
+    if (isCoord && (!profile.paroquia_id || !profile.comunidade_id)) {
+      return new Response(JSON.stringify({ error: "Seu cadastro está sem paróquia ou comunidade. Fale com a administração." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    const effectiveParoquiaId = isCoord ? profile.paroquia_id : paroquiaId;
+    const effectiveComunidadeId = isCoord ? profile.comunidade_id : comunidadeId;
+    const effectivePastoralType = isCoord ? (profile.pastoral_type ?? pastoralType) : pastoralType;
 
     const { data: invitedUser, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
       redirectTo: `${appUrl}/`,
       data: { 
         nome, 
-        role: role || "lider", 
+        role: requestedRole,
         pastoral_type: effectivePastoralType || "catequese", 
         paroquia_id: effectiveParoquiaId || "", 
         comunidade_id: effectiveComunidadeId || "" 
@@ -93,7 +112,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           id: invitedUser.user.id,
           nome,
           email,
-          role: role || "lider",
+          role: requestedRole,
           pastoral_type: effectivePastoralType || "catequese",
           paroquia_id: effectiveParoquiaId || null,
           comunidade_id: effectiveComunidadeId || null,

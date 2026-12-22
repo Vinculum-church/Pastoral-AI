@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { POLITICA_VERSAO } from '../../services/privacidade';
 import { UserPlus, Plus, Trash2, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { useFiel } from '../../contexts/FielContext';
 import { supabase, isSupabaseConfigured } from '../../services/supabaseClient';
@@ -19,6 +20,9 @@ const FielMatricula: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [declaraResponsavel, setDeclaraResponsavel] = useState(false);
+  const [autorizaDados, setAutorizaDados] = useState(false);
+  const consentimento = declaraResponsavel && autorizaDados;
 
   const addResponsavel = () => setResponsaveis(prev => [...prev, { ...EMPTY_RESPONSAVEL }]);
 
@@ -36,6 +40,12 @@ const FielMatricula: React.FC = () => {
     if (!session) return;
     setError('');
     setSubmitting(true);
+
+    if (!consentimento) {
+      setError('Para enviar, marque as duas autorizações do responsável.');
+      setSubmitting(false);
+      return;
+    }
 
     const validResponsaveis = responsaveis.filter(r => r.nome.trim());
     if (validResponsaveis.length === 0) {
@@ -55,6 +65,10 @@ const FielMatricula: React.FC = () => {
       sacramentos,
       observacoes: observacoes.trim(),
       status: 'pendente',
+      // O banco recusa a matrícula sem estas duas marcações e grava ele mesmo a data e a hora.
+      declara_responsavel: declaraResponsavel,
+      autoriza_dados: autorizaDados,
+      politica_versao: POLITICA_VERSAO,
     };
 
     if (hasDb && supabase) {
@@ -220,6 +234,33 @@ const FielMatricula: React.FC = () => {
               placeholder="Informações adicionais, necessidades especiais, etc."
             />
           </div>
+        </div>
+
+        <div className="px-6 pb-2">
+          <label className="flex items-start gap-3 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={declaraResponsavel}
+              onChange={e => setDeclaraResponsavel(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-church-600 focus:ring-church-500"
+            />
+            <span>Sou pai, mãe ou responsável legal pelo catequizando.</span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-gray-600 mt-3">
+            <input
+              type="checkbox"
+              checked={autorizaDados}
+              onChange={e => setAutorizaDados(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-300 text-church-600 focus:ring-church-500"
+            />
+            <span>
+              Autorizo a paróquia a usar estes dados, inclusive os sacramentos recebidos, para a catequese, conforme a{' '}
+              <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="text-church-600 hover:underline">
+                política de privacidade
+              </a>
+              .
+            </span>
+          </label>
         </div>
 
         <div className="bg-gray-50 px-6 py-4 border-t border-gray-100">

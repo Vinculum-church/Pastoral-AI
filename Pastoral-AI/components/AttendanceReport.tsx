@@ -2,17 +2,23 @@ import React, { useState } from 'react';
 import { Calendar, Printer, Download, Filter, Check, X, Minus } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { usePastoral } from '../contexts/PastoralContext';
-import { Encontro, Presenca } from '../types';
+import { dataLocal, diaMes, estatisticaDe, chaveNome } from '../services/frequencia';
+import { useTurmaAtiva } from '../contexts/TurmaAtivaContext';
 
 const AttendanceReport: React.FC = () => {
-  const { turmas, encontros, catequizandos, presencas, paroquia } = useData();
+  const { encontros, catequizandos, presencas, paroquia } = useData();
   const { labels } = usePastoral();
-  const [selectedTurma, setSelectedTurma] = useState(turmas[0]?.id || '');
+  // Mesma turma das outras abas; líder vê só as turmas dele.
+  const { turmasVisiveis: turmas, turmaId: selectedTurma, setTurmaId: setSelectedTurma } = useTurmaAtiva();
 
-  // 1. Filtrar Encontros da Turma e Ordenar por Data
-  const filteredEncontros = encontros
+  // 1. Encontros da turma, por data. Só aparecem os que têm chamada registrada
+  //    (ou foram marcados como concluídos): encontro planejado sem chamada não é coluna.
+  const encontrosDaTurma = encontros
     .filter(e => e.turma_id === selectedTurma)
-    .sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+    .sort((a, b) => dataLocal(a.data).getTime() - dataLocal(b.data).getTime());
+  const comRegistro = new Set(presencas.map(p => p.encontro_id));
+  const filteredEncontros = encontrosDaTurma.filter(e => e.concluido || comRegistro.has(e.id));
+  const ocultos = encontrosDaTurma.length - filteredEncontros.length;
 
   // 2. Filtrar Catequizandos da Turma e Ordenar por Nome
   const filteredCatequizandos = catequizandos
@@ -27,30 +33,16 @@ const AttendanceReport: React.FC = () => {
     return record ? record.status : null; // null = não registrado
   };
 
-  // Calcular estatísticas individuais
+  // Estatísticas individuais: presenças / (presenças + faltas) nos encontros da turma
   const calculateStats = (alunoId: string) => {
-    let totalP = 0;
-    let totalF = 0;
-    let totalEncontrosRealizados = 0;
-
-    filteredEncontros.forEach(enc => {
-        if (enc.concluido) {
-            totalEncontrosRealizados++;
-            const status = getPresencaStatus(alunoId, enc.id);
-            if (status === 'P') totalP++;
-            else if (status === 'F') totalF++;
-            // Justificado conta como ausência no cálculo de % ou ignora? 
-            // Pastoralmente, justificado não penaliza, mas aqui vamos contar presença real.
-            // Para simplicidade: % = Presenças / Encontros Concluídos
-        }
-    });
-
-    const percent = totalEncontrosRealizados > 0 
-        ? Math.round((totalP / totalEncontrosRealizados) * 100) 
-        : 100;
-
-    return { totalP, totalF, percent };
+    const e = estatisticaDe(alunoId, encontrosDaTurma, presencas);
+    return { totalP: e.presencas, totalF: e.faltas, totalJ: e.justificadas, percent: e.percentual };
   };
+
+  // Possíveis cadastros repetidos (mesmo nome, ignorando acento e maiúsculas). Só aviso; nada é apagado.
+  const contagemNomes = new Map<string, number>();
+  filteredCatequizandos.forEach(c => contagemNomes.set(chaveNome(c.nome_completo), (contagemNomes.get(chaveNome(c.nome_completo)) || 0) + 1));
+  const repetido = (nome: string) => (contagemNomes.get(chaveNome(nome)) || 0) > 1;
 
   const handlePrint = () => {
     const win = window.open('', '', 'width=1000,height=600');
@@ -82,11 +74,7 @@ const AttendanceReport: React.FC = () => {
     `;
 
     // Gerar colunas de datas
-    const dateHeaders = filteredEncontros.map(e => {
-        const dateObj = new Date(e.data);
-        const formattedDate = `${dateObj.getDate().toString().padStart(2,'0')}/${(dateObj.getMonth()+1).toString().padStart(2,'0')}`;
-        return `<th><div class="vertical-text">${formattedDate}</div></th>`;
-    }).join('');
+    const dateHeaders = filteredEncontros.map(e => `<th><div class="vertical-text">${diaMes(e.data)}</div></th>`).join('');
 
     // Gerar linhas de alunos
     const rows = filteredCatequizandos.map((aluno, idx) => {
@@ -108,7 +96,7 @@ const AttendanceReport: React.FC = () => {
                 ${cells}
                 <td>${stats.totalP}</td>
                 <td>${stats.totalF}</td>
-                <td><strong>${stats.percent}%</strong></td>
+                <td><strong>${stats.percent === null ? '—' : stats.percent + '%'}</strong></td>
             </tr>
         `;
     }).join('');
@@ -193,7 +181,7 @@ const AttendanceReport: React.FC = () => {
                             <th key={enc.id} className="px-2 py-4 font-semibold text-gray-500 text-center min-w-[60px]">
                                 <div className="flex flex-col items-center group relative cursor-help">
                                     <span className="text-xs font-bold text-church-600">
-                                        {new Date(enc.data).getDate().toString().padStart(2, '0')}/{(new Date(enc.data).getMonth()+1).toString().padStart(2, '0')}
+                                        {diaMes(enc.data)}
                                     </span>
                                     {/* Tooltip do tema */}
                                     <div className="absolute bottom-full mb-2 hidden group-hover:block bg-gray-800 text-white text-xs p-2 rounded w-40 z-20 text-center shadow-lg">
@@ -209,13 +197,16 @@ const AttendanceReport: React.FC = () => {
                 <tbody className="divide-y divide-gray-100">
                     {filteredCatequizandos.map((aluno, index) => {
                         const stats = calculateStats(aluno.id);
-                        const isLowAttendance = stats.percent < 75; // Alerta se frequência < 75%
+                        const isLowAttendance = stats.percent !== null && stats.percent < 75; // Alerta se frequência < 75%
 
                         return (
                             <tr key={aluno.id} className="hover:bg-gray-50 transition-colors">
                                 <td className="px-6 py-3 text-gray-500">{index + 1}</td>
                                 <td className="px-6 py-3 font-medium text-gray-900 sticky left-0 bg-white group-hover:bg-gray-50 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                                     {aluno.nome_completo}
+                                    {repetido(aluno.nome_completo) && (
+                                        <span className="block text-[10px] text-amber-600 font-normal mt-0.5">Possível cadastro repetido</span>
+                                    )}
                                     {isLowAttendance && (
                                         <span className="block text-[10px] text-red-500 font-normal mt-0.5">Atenção pastoral necessária</span>
                                     )}
@@ -239,11 +230,11 @@ const AttendanceReport: React.FC = () => {
                                     );
                                 })}
                                 <td className="px-4 py-3 text-center border-l border-gray-100 bg-gray-50/50">
-                                    <div className={`text-sm font-bold ${isLowAttendance ? 'text-red-600' : 'text-green-700'}`}>
-                                        {stats.percent}%
+                                    <div className={`text-sm font-bold ${stats.percent === null ? 'text-gray-400' : isLowAttendance ? 'text-red-600' : 'text-green-700'}`}>
+                                        {stats.percent === null ? '—' : `${stats.percent}%`}
                                     </div>
                                     <div className="text-[10px] text-gray-400">
-                                        {stats.totalP} P / {stats.totalF} F
+                                        {stats.totalP} P / {stats.totalF} F{stats.totalJ ? ` / ${stats.totalJ} J` : ''}
                                     </div>
                                 </td>
                             </tr>
@@ -264,7 +255,10 @@ const AttendanceReport: React.FC = () => {
              <div className="flex items-center"><div className="w-4 h-4 bg-green-100 rounded-full flex items-center justify-center text-green-600 mr-2"><Check size={10} /></div> Presença</div>
              <div className="flex items-center"><div className="w-4 h-4 bg-red-100 rounded-full flex items-center justify-center text-red-500 mr-2"><X size={10} /></div> Falta</div>
              <div className="flex items-center"><div className="w-4 h-4 bg-yellow-100 rounded-full flex items-center justify-center text-yellow-600 font-bold mr-2">J</div> Justificativa</div>
-             <div className="flex items-center ml-auto">Frequência mínima ideal: 75%</div>
+             {ocultos > 0 && (
+                 <div className="flex items-center">{ocultos} {ocultos === 1 ? 'encontro sem chamada oculto' : 'encontros sem chamada ocultos'}</div>
+             )}
+             <div className="flex items-center ml-auto">Frequência = presenças ÷ (presenças + faltas); justificada não conta. Mínima ideal: 75%</div>
          </div>
       </div>
     </div>

@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
+    "verificar:chaves": "node scripts/verificar-chaves.mjs dist",
     "start": "node server.ts",
     "lint": "tsc --noEmit",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name vinculum-pastoral",
+    "deploy": "npm run build && npm run verificar:chaves && wrangler pages deploy dist --project-name vinculum-pastoral",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2024-01-01"
   },
   "dependencies": {

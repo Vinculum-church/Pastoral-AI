@@ -16,6 +16,7 @@ const FielEntrance: React.FC = () => {
   const [comunidades, setComunidades] = useState<Comunidade[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
+  const [erroCarga, setErroCarga] = useState(false);
 
   useEffect(() => {
     const loadData = async () => {
@@ -46,6 +47,13 @@ const FielEntrance: React.FC = () => {
         } catch (err) {
           console.error('Erro ao buscar paróquias/comunidades:', err);
         }
+      }
+      if (hasDb) {
+        // Com banco configurado, nunca cair em paróquias de demonstração:
+        // o fiel enviaria matrícula para uma comunidade que não existe.
+        setErroCarga(true);
+        setLoadingData(false);
+        return;
       }
       setParoquias(MOCK_PAROQUIAS);
       setAllComunidades(MOCK_COMUNIDADES);
@@ -103,6 +111,12 @@ const FielEntrance: React.FC = () => {
             <p className="text-sm text-gray-500 mb-6">
               Informe seu e-mail e selecione sua paróquia e comunidade para acessar o conteúdo pastoral.
             </p>
+
+            {erroCarga && (
+              <div className="bg-red-50 text-red-700 p-3 rounded-xl text-sm mb-5">
+                Não foi possível carregar as paróquias agora. Tente de novo em alguns minutos.
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
@@ -165,6 +179,8 @@ const FielEntrance: React.FC = () => {
 
             <p className="text-xs text-center text-gray-400 mt-6">
               <a href="/" className="text-church-600 hover:underline">Voltar ao login</a>
+              {' · '}
+              <a href="/privacidade" className="text-church-600 hover:underline">Privacidade</a>
             </p>
           </div>
         </div>

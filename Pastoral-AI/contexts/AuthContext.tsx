@@ -198,11 +198,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const foundUser = MOCK_USERS[email];
       if (foundUser) {
         if (role) foundUser.role = roleMap[role] || foundUser.role;
-        if (pastoralType) foundUser.pastoral_type = pastoralType as PastoralType;
+        // Como no banco: o segmento vem do perfil; a escolha da tela de login só vale para quem não tem.
+        if (pastoralType && !foundUser.pastoral_type) foundUser.pastoral_type = pastoralType as PastoralType;
         setUser(foundUser);
         return { success: true };
       }
-      return { success: false, error: 'E-mail não encontrado. Tente "coord@paroquia.com" ou "cat@paroquia.com".' };
+      return { success: false, error: 'E-mail não encontrado. Tente coord@, cat@, perseveranca@, jovens@ ou pastoral@paroquia.com.' };
     }
 
     if (!supabase) return { success: false, error: 'Supabase não configurado.' };

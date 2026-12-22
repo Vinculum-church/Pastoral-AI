@@ -9,8 +9,8 @@ import { usePastoral } from '../contexts/PastoralContext';
 import { Catequizando, Encontro, UserRole, ViewState } from '../types';
 import { tempoLiturgico, COR_TEMPO } from '../liturgia';
 
-/** Turma escolhida fica guardada para abrir a chamada já nela e lembrar na próxima visita. */
-export const TURMA_KEY = 'vinculum:turma';
+import { useTurmaAtiva, TURMA_KEY } from '../contexts/TurmaAtivaContext';
+export { TURMA_KEY };
 
 const todayIso = () => {
   const d = new Date();
@@ -59,21 +59,8 @@ const HomeTurmas: React.FC<Props> = ({ setView }) => {
   const isCoordenador = user?.role === UserRole.COORDENADOR || user?.role === UserRole.ADMIN;
   const tempo = useMemo(() => tempoLiturgico(), []);
 
-  // Catequista vê só a(s) turma(s) dele; coordenador vê todas.
-  const visibleTurmas = useMemo(
-    () => (isCoordenador ? turmas : turmas.filter(t => catequistas.some(c => c.email === user?.email && c.turma_id === t.id))),
-    [isCoordenador, turmas, catequistas, user?.email]
-  );
-
-  const [turmaId, setTurmaId] = useState<string>(() => {
-    try { return localStorage.getItem(TURMA_KEY) || ''; } catch { return ''; }
-  });
-  useEffect(() => {
-    if (visibleTurmas.length && !visibleTurmas.some(t => t.id === turmaId)) setTurmaId(visibleTurmas[0].id);
-  }, [visibleTurmas, turmaId]);
-  useEffect(() => {
-    try { if (turmaId) localStorage.setItem(TURMA_KEY, turmaId); } catch { /* sem armazenamento: segue sem lembrar */ }
-  }, [turmaId]);
+  // Catequista vê só a(s) turma(s) dele; coordenador vê todas. A turma escolhida vale para todas as abas.
+  const { turmasVisiveis: visibleTurmas, turmaId, setTurmaId } = useTurmaAtiva();
 
   const turma = visibleTurmas.find(t => t.id === turmaId);
   const alunos = useMemo(
@@ -135,7 +122,6 @@ const HomeTurmas: React.FC<Props> = ({ setView }) => {
   };
 
   const irParaChamada = () => {
-    try { if (turmaId) localStorage.setItem(TURMA_KEY, turmaId); } catch { /* ignora */ }
     setView(ViewState.ENCONTROS);
   };
 
@@ -173,7 +159,7 @@ const HomeTurmas: React.FC<Props> = ({ setView }) => {
             <span className="w-8 h-8 rounded-xl bg-gold-400/20 text-gold-200 flex items-center justify-center shrink-0"><GraduationCap size={17} /></span>
             <span className="flex-1 min-w-0 leading-tight">
               <span className="block text-sm font-semibold text-gold-100">Escola Pastoral</span>
-              <span className="block text-xs text-white/65 truncate">Formação para catequistas</span>
+              <span className="block text-xs text-white/65 truncate">Formação para {labels.lideres.toLowerCase()}</span>
             </span>
             <ChevronRight size={16} className="text-gold-200 shrink-0" />
           </button>
